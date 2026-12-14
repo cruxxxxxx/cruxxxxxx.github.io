@@ -1,6 +1,36 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+
+// The top layer drifts this far per second: what 0.00006 a frame used to
+// come to on a 120Hz screen (the look it was tuned on).
+const DRIFT_PER_SECOND = 0.0072;
+// The drift is far too slow to need a redraw every display frame (60-120 a
+// second); 30 keep it looking the same, and cut the GPU work of a
+// full-screen canvas that never stops (Firefox's scrolling got stuttery
+// under it).
+const FRAMES_PER_SECOND = 30;
+
+// Redraws on a timer instead of every display frame (the Canvas runs with
+// frameloop="demand"), moving the texture by the time that has passed.
+function useSlowDrift(texture) {
+  const invalidate = useThree((three) => three.invalidate);
+
+  useEffect(() => {
+    if (!texture) {
+      return undefined;
+    }
+    let lastTime = performance.now();
+    const drift = () => {
+      const now = performance.now();
+      texture.offset.y += DRIFT_PER_SECOND * ((now - lastTime) / 1000);
+      lastTime = now;
+      invalidate();
+    };
+    const timer = setInterval(drift, 1000 / FRAMES_PER_SECOND);
+    return () => clearInterval(timer);
+  }, [texture, invalidate]);
+}
 
 const MoirePattern = ({ bottomTexturePath, topTexturePath, onLoadComplete }) => {
   const bottomMeshRef = useRef();
@@ -39,11 +69,7 @@ const MoirePattern = ({ bottomTexturePath, topTexturePath, onLoadComplete }) => 
     });
   }, [bottomTexturePath, topTexturePath, onLoadComplete]);
 
-  useFrame(() => {
-    if (texture) {
-      texture.offset.y += 0.00006;
-    }
-  });
+  useSlowDrift(texture);
 
   return (
     <>
@@ -104,7 +130,7 @@ const Moire = ({ texture1 = '/tex1_med.png', texture2 = '/tex2_low.png' }) => {
     <div ref={canvasDivRef} id="canvasDiv">
       <div ref={coverDivRef} className="cover-div" style={{ display: loading ? 'block' : 'none' }}></div>
       {canRunEffect && (
-        <Canvas>
+        <Canvas frameloop="demand">
           <MoirePattern bottomTexturePath={texture1} topTexturePath={texture2} onLoadComplete={handleLoadComplete} />
         </Canvas>
       )}
