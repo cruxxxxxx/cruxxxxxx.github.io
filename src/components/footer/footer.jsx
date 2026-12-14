@@ -29,45 +29,56 @@ function useCurrentPath(initialPath) {
   return path;
 }
 
-// iOS Safari lays the keyboard over fixed elements instead of moving them,
-// so the footer (and the email field in it) would sit under the keyboard.
-// While a field in the footer has focus, lift the footer by however much of
-// the page the keyboard hides, and mark it `typing` so only the email row
-// shows: a slim bar on the keyboard, not the whole tall footer. Only then:
-// pinch zoom shrinks the visible area too, and shouldn't move the footer.
-// Returns whether the keyboard is up, for the backdrop behind the bar.
-function useLiftAboveKeyboard(elementRef) {
-  const [keyboardIsUp, setKeyboardIsUp] = useState(false);
+// Touch screens bring up a keyboard for the email field, and iOS Safari lays
+// it over fixed elements instead of moving them. So while the field has
+// focus on a touch screen, the footer is `typing`: footer.css shrinks it to
+// just the email row (a slim bar, not the whole tall footer) over a dimmed
+// page. Typing is decided by focus alone, not by measuring the keyboard: on a
+// short page (still loading) iOS slides the whole page up instead, and that
+// measurement changes as the page grows.
+const isTouchScreen = () => window.matchMedia('(hover: none)').matches;
+
+// The keyboard hides this much of the bottom of the page; the footer is
+// lifted by it. Zero whenever iOS has slid the page up out of its way.
+function keyboardOverlap() {
+  const viewport = window.visualViewport;
+  if (!viewport) {
+    return 0;
+  }
+  return Math.max(0, window.innerHeight - (viewport.height + viewport.offsetTop));
+}
+
+// Returns whether the footer is typing, for the backdrop behind the bar.
+function useTypingOnTouchScreen(elementRef) {
+  const [isTyping, setIsTyping] = useState(false);
 
   useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) {
-      return;
-    }
-    const liftFooter = () => {
+    const update = () => {
       const element = elementRef.current;
       if (!element) {
         return;
       }
-      const isTyping = element.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
-      const hiddenBelow = window.innerHeight - (viewport.height + viewport.offsetTop);
-      const isUp = isTyping && hiddenBelow > 1;
-      element.style.bottom = isUp ? `${hiddenBelow}px` : '';
-      // footer.css shrinks it to just the email row meanwhile
-      element.classList.toggle('typing', isUp);
-      setKeyboardIsUp(isUp);
+      const focused = document.activeElement;
+      const typing = isTouchScreen() && element.contains(focused) && focused.tagName === 'INPUT';
+      const overlap = typing ? keyboardOverlap() : 0;
+      element.style.bottom = overlap > 1 ? `${overlap}px` : '';
+      element.classList.toggle('typing', typing);
+      setIsTyping(typing);
     };
-    viewport.addEventListener('resize', liftFooter);
-    viewport.addEventListener('scroll', liftFooter);
-    document.addEventListener('focusout', liftFooter);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
+    document.addEventListener('focusin', update);
+    document.addEventListener('focusout', update);
     return () => {
-      viewport.removeEventListener('resize', liftFooter);
-      viewport.removeEventListener('scroll', liftFooter);
-      document.removeEventListener('focusout', liftFooter);
+      viewport?.removeEventListener('resize', update);
+      viewport?.removeEventListener('scroll', update);
+      document.removeEventListener('focusin', update);
+      document.removeEventListener('focusout', update);
     };
   }, [elementRef]);
 
-  return keyboardIsUp;
+  return isTyping;
 }
 
 export function Footer({ initialPath }) {
@@ -86,7 +97,7 @@ export function Footer({ initialPath }) {
   const [newsletterOpen, setNewsletterOpen] = useState(false);
   const prevFooterOpen = useRef(false);
   const footerRef = useRef();
-  const keyboardIsUp = useLiftAboveKeyboard(footerRef);
+  const isTyping = useTypingOnTouchScreen(footerRef);
   const newsletterEmailRef = useRef();
 
   // On the homepage, each click moves to the next step (the homepage runs
@@ -176,7 +187,9 @@ export function Footer({ initialPath }) {
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (footerRef.current && !footerRef.current.contains(event.target)) {
+      // a tap on the typing backdrop only puts the keyboard away (stopTyping)
+      const isOnBackdrop = event.target.closest?.('.typing-backdrop');
+      if (footerRef.current && !footerRef.current.contains(event.target) && !isOnBackdrop) {
         setFooterOpen(false);
         setNewsletterOpen(false);
       }
@@ -222,7 +235,7 @@ export function Footer({ initialPath }) {
   return (
     <>
     {/* dims and blurs the page while the email bar sits on the keyboard */}
-    <div className={`typing-backdrop${keyboardIsUp ? ' shown' : ''}`} onPointerDown={stopTyping} aria-hidden="true"></div>
+    <div className={`typing-backdrop${isTyping ? ' shown' : ''}`} onClick={stopTyping} aria-hidden="true"></div>
     <div ref={footerRef} className="outside-footer">
       <div className="footer-arrow-container">
         {/* a plain button, not react-native's Pressable: the footer renders

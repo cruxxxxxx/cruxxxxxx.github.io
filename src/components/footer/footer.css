@@ -28,6 +28,7 @@
   border: none;
   height: 6em;
   width: 6em;
+  padding: 0 3px;
   opacity: 0.4;
   transition: opacity 0.25s ease, transform 0.2s ease;
   cursor: pointer;
@@ -44,6 +45,9 @@
 }
 
 .filter-button-image {
+  /* the border inside its width, or it spills 6px out of the button to the
+     right, off centre from its label */
+  box-sizing: border-box;
   border: 3px solid white;
   border-radius: 50%;
 }
@@ -56,7 +60,6 @@
 
 .filter-button-label {
   font-size: 1em;
-  padding-left: 0.5em;
 }
 
 /* the work button's new icon spins in on each click (see WORK_CYCLE) */
@@ -81,7 +84,6 @@
   justify-content: center;
   gap: 0.35em;
   margin-top: 0.35em;
-  padding-left: 0.5em; /* lines up with the label */
 }
 
 .cycle-dot {
@@ -122,10 +124,12 @@
 
 .buttons-container {
   width: min(500px, 80%);
-  display: flex;
-  flex-direction: row;
-  /* evenly spaced, so two buttons sit in toward the middle, not at the edges */
-  justify-content: space-evenly;
+  /* two equal halves, each button centred in its own: the pair sits
+     symmetrically even though "all" is wider than "blog" (its label is as
+     wide as "experiments") */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
 }
 
 .footer-arrow {
@@ -303,6 +307,14 @@
   color: #999;
 }
 
+/* iOS zooms the page into any field with text under 16px, and stays zoomed
+   after the keyboard goes; at 16px it doesn't */
+@media (hover: none) {
+  .newsletter-signup {
+    font-size: max(1em, 16px);
+  }
+}
+
 .newsletter-email:focus {
   outline: none;
   border-bottom-color: white;
@@ -326,7 +338,7 @@
   .newsletter-panel { transition: none; }
 }
 
-/* typing an email on a phone (see useLiftAboveKeyboard): just the email row,
+/* typing an email on a phone (see useTypingOnTouchScreen): just the email row,
    as a slim bar sitting on the keyboard */
 .outside-footer.typing {
   z-index: 10003; /* above its backdrop */
@@ -397,6 +409,7 @@
   }
 
   .outside-footer .buttons-container {
+    display: flex;
     width: auto;
     gap: 1.4em;
   }
@@ -426,6 +439,7 @@
   .outside-footer .filter-button-label {
     grid-row: 1 / 3;
     align-self: center;
+    padding-left: 0.5em;
     text-align: left;
   }
 
