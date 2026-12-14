@@ -14,7 +14,7 @@ const entries = await Promise.all(
   posts.map(async (post) => ({
     post,
     Content: isNote(post) ? (await render(post)).Content : null,
-    thumbnail: thumbnailFor(post),
+    thumbnail: await thumbnailFor(post),
   })),
 );
 ---

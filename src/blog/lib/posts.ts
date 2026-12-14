@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { previewImageFor } from './media.mjs';
+import { previewImageFor, thumbUrlFor } from './media.mjs';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -56,8 +56,26 @@ export function postLabel(post: Post): string {
 // Any image or video URL, however the body holds it: ![](…), <img src="…">, or bare.
 const BODY_MEDIA_URL = /https?:\/\/[^\s"')<>]+?\.(?:jpe?g|png|webp|gif|avif|mp4|webm|mov|m4v)(?=[\s"')<>|?#]|$)/i;
 
-/** The list's thumbnail: the cover, else the first photo (or video's poster) in the body. */
-export function thumbnailFor(post: Post): string | undefined {
+/**
+ * The list's thumbnail: the cover, else the first photo (or video's poster)
+ * in the body. Its small square copy when that's been made, else the photo.
+ */
+export async function thumbnailFor(post: Post): Promise<string | undefined> {
   const firstInBody = (post.body ?? '').match(BODY_MEDIA_URL)?.[0];
-  return previewImageFor(post.data.cover ?? firstInBody);
+  const photo = previewImageFor(post.data.cover ?? firstInBody);
+  if (!photo) {
+    return undefined;
+  }
+  const thumb = thumbUrlFor(photo);
+  return (await isOnline(thumb)) ? thumb : photo;
+}
+
+const onlineChecks = new Map<string, Promise<boolean>>();
+
+// once per URL per build: the blog home and every tag page list the same posts
+function isOnline(url: string): Promise<boolean> {
+  if (!onlineChecks.has(url)) {
+    onlineChecks.set(url, fetch(url, { method: 'HEAD' }).then((response) => response.ok, () => false));
+  }
+  return onlineChecks.get(url)!;
 }

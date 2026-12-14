@@ -50,3 +50,8 @@ export function previewImageFor(url) {
   }
   return isVideoUrl(url) ? posterUrlFor(url) : url;
 }
+
+/** The blog repo's bin/make-thumbs.mjs uploads a small square `<name>-thumb.webp` beside each photo. */
+export function thumbUrlFor(url) {
+  return url.replace(/(\.[^./?]+)(\?.*)?$/, '-thumb.webp$2');
+}
