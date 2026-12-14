@@ -205,7 +205,7 @@
 			"marginTopHover": "-16%",
 			"marginBottomHover": "-24%",
 			"marginCloseDiff": "-30",
-			"mediaSrcs": ["v1_race.jpg", "gameplay2_2.mp4"],
+			"mediaSrcs": ["v1_race.jpg", "https://d1yrgsd0mpwmck.cloudfront.net/gdx-3ds/gameplay.mp4"],
 			"category": "port",
 			"group": "experiments",
 			"year": "2026",

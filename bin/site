@@ -5,7 +5,9 @@
 #   site stop             stop the dev server
 #   site build            production build into dist/
 #   site preview          production build, then serve it locally
-#   site ship ["msg"]     build, commit (only when a message is given), push master, watch the deploy
+#   site ship ["msg"]     move videos to CloudFront, build, commit (only when a message is given),
+#                         push master, watch the deploy
+#   site videos [--dry-run]  move project videos from public/ to S3 + CloudFront, point the JSON at them
 #   site redeploy         rebuild + deploy the current master without a commit (e.g. after a blog push)
 #   site watch            follow the latest deploy until it finishes
 #   site status           recent deploys + whether hypnotize.works answers
@@ -13,6 +15,8 @@
 #   site open [actions]   open the live site (or the Actions page)
 #
 # The site URL lives in astro.config.mjs (`site:`); nothing needs exporting.
+# Videos never ship in the repo: they live in the S3 bucket behind CloudFront
+# (bin/upload-videos.mjs), so a video dropped into the editor moves on ship.
 # Deploys run on GitHub Actions (.github/workflows/deploy.yml) on every push to master.
 set -euo pipefail
 
@@ -160,12 +164,35 @@ cmd_preview() {
     npm run preview
 }
 
+# move_videos: upload local project videos; prints the public/ paths it deleted
+move_videos() {
+    need aws "brew install awscli, then aws configure"
+    node "$ROOT/bin/upload-videos.mjs" "$@"
+}
+
+cmd_videos() {
+    in_root
+    local moved
+    moved="$(move_videos "$@")"
+    if [ -n "$moved" ]; then
+        ok "moved $(echo "$moved" | wc -l | tr -d ' ') video(s) to CloudFront; commit with site ship \"msg\""
+    fi
+}
+
 cmd_ship() {
     local message="${1:-}"
     in_root
     local current
     current="$(git branch --show-current)"
     [ "$current" = "$BRANCH" ] || die "on '$current'; ship pushes $BRANCH (git switch $BRANCH)"
+
+    local moved
+    moved="$(move_videos)"
+    if [ -n "$moved" ] && [ -z "$message" ]; then
+        # only the video move itself; other uncommitted work stays local
+        git add -A -- src/data/sitedata.json src/data/experiments.json src/data/media-variants.json $moved
+        git commit -m "Move project videos to CloudFront"
+    fi
 
     if [ -n "$message" ]; then
         if [ -n "$(git status --porcelain)" ]; then
@@ -251,8 +278,9 @@ ${BOLD}local${RESET}
   ${CYAN}media${RESET} [--videos]    phone copies of project media (videos are slow)
 
 ${BOLD}deploy${RESET}
-  ${CYAN}ship${RESET} ["msg"]        build, push $BRANCH, watch the deploy until it's live
+  ${CYAN}ship${RESET} ["msg"]        move videos to CloudFront, build, push $BRANCH, watch the deploy
                       with a message, commits everything first (asks before)
+  ${CYAN}videos${RESET} [--dry-run]  move project videos from public/ to S3 + CloudFront
   ${CYAN}redeploy${RESET}            rebuild + deploy $BRANCH as is (no commit)
   ${CYAN}watch${RESET}               follow the latest deploy
   ${CYAN}status${RESET}              recent deploys, unpushed commits, is the site up
@@ -272,6 +300,7 @@ main() {
         build) cmd_build "$@" ;;
         preview) cmd_preview "$@" ;;
         ship|deploy) cmd_ship "$@" ;;
+        videos) cmd_videos "$@" ;;
         redeploy) cmd_redeploy "$@" ;;
         watch) cmd_watch "$@" ;;
         status) cmd_status "$@" ;;

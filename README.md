@@ -54,3 +54,7 @@ See `cutover/README.md` for the switch-over from the old setup.
 `bin/site` wraps all of the above: `site dev`, `site preview`,
 `site ship "msg"` (build, commit, push, watch the deploy), `site redeploy`,
 `site status`. Run `site help` for the full list.
+
+Videos don't go in the repo. `site ship` (or `site videos`) uploads any
+project video still in `public/` to the `hypnotize-inc` S3 bucket, points the
+JSON at its CloudFront URL and deletes the local file. Needs the `aws` CLI.
