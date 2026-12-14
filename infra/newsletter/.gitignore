@@ -1,0 +1,7 @@
+# state holds the link-signing secret: keep it on this machine (back it up)
+*.tfstate
+*.tfstate.*
+.terraform/
+.build/
+terraform.tfvars
+tfplan

@@ -1,0 +1,52 @@
+---
+// The landing page of a link in a newsletter email (?e=&t=): it passes the
+// signed link to the API and says how it went. Doing it here, not on a GET
+// to the API, keeps mail scanners that open links from acting on them.
+import newsletter from '../../data/newsletter.json';
+
+interface Props {
+  action: 'confirm' | 'unsubscribe';
+  working: string;
+  done: string;
+}
+
+const { action, working, done } = Astro.props;
+---
+
+<p
+  class="newsletter-action"
+  data-endpoint={newsletter.endpoint}
+  data-action={action}
+  data-done={done}
+  role="status"
+  aria-live="polite"
+>{working}</p>
+
+<script>
+  const INVALID_LINK = 'this link doesn’t work. it may have been cut off: try copying the whole link from the email.';
+  const FAILED = 'something went wrong, try the link again in a bit.';
+
+  async function runLinkAction() {
+    const status = document.querySelector<HTMLElement>('.newsletter-action');
+    if (!status) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get('e') || !params.get('t')) {
+      status.textContent = INVALID_LINK;
+      return;
+    }
+    try {
+      const response = await fetch(`${status.dataset.endpoint}/${status.dataset.action}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ e: params.get('e'), t: params.get('t') }),
+      });
+      status.textContent = response.ok ? status.dataset.done! : INVALID_LINK;
+    } catch {
+      status.textContent = FAILED;
+    }
+  }
+
+  document.addEventListener('astro:page-load', runLinkAction);
+</script>

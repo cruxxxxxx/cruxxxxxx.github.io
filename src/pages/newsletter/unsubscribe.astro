@@ -1,0 +1,9 @@
+---
+import BlogLayout from '../../blog/BlogLayout.astro';
+import NewsletterLinkAction from '../../blog/components/NewsletterLinkAction.astro';
+---
+
+<BlogLayout title="newsletter">
+  <p class="page-label">newsletter</p>
+  <NewsletterLinkAction action="unsubscribe" working="unsubscribing…" done="you're unsubscribed. no more emails." />
+</BlogLayout>

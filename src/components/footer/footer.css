@@ -245,6 +245,87 @@
   transform: rotate(-50deg);
 }
 
+/* "subscribe" is a button that reads as a link, like about and contact */
+.footer-text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.footer-text-button:disabled {
+  color: #999;
+  cursor: default;
+}
+
+/* the email row: slides open from nothing (rows 0fr → 1fr). On touch
+   screens it sits under the links; on desktop it's a row above them. */
+.newsletter-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  transition: grid-template-rows 0.35s ease;
+}
+
+.newsletter-panel.open {
+  grid-template-rows: 1fr;
+}
+
+.newsletter-panel-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.newsletter-signup {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.3em 0.8em;
+  margin: 0;
+  padding-top: 0.7em;
+}
+
+.newsletter-email {
+  width: 12em;
+  padding: 0.15em 0;
+  border: 0;
+  border-bottom: 1px solid #CCC;
+  border-radius: 0;
+  background: transparent;
+  color: white;
+  font: inherit;
+}
+
+.newsletter-email::placeholder {
+  color: #999;
+}
+
+.newsletter-email:focus {
+  outline: none;
+  border-bottom-color: white;
+}
+
+.newsletter-message {
+  flex-basis: 100%;
+  color: #999;
+  font-size: 0.9em;
+}
+
+.newsletter-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .newsletter-panel { transition: none; }
+}
+
 /* ── desktop (mouse or trackpad, any window size): one slim row, always
    showing, no collapse. Touch screens keep the tall footer above. ── */
 @media (hover: hover) and (pointer: fine) {
@@ -343,6 +424,25 @@
 
   .outside-footer .label-stack {
     justify-items: end;
+  }
+
+  /* the email row opens above the whole bar, which grows upward; no row
+     gap, so closed it adds nothing */
+  .outside-footer .inside-footer {
+    row-gap: 0;
+  }
+
+  .outside-footer .newsletter-panel {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .outside-footer .newsletter-signup {
+    padding: 0.2em 0 0.6em;
+  }
+
+  .outside-footer .newsletter-message {
+    flex-basis: auto;
   }
 }
 

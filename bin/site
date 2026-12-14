@@ -13,6 +13,7 @@
 #   site status           recent deploys + whether hypnotize.works answers
 #   site media [--videos] phone copies of project media
 #   site open [actions]   open the live site (or the Actions page)
+#   site newsletter ...   count subscribers, send an issue (bin/newsletter.mjs)
 #
 # The site URL lives in astro.config.mjs (`site:`); nothing needs exporting.
 # Videos never ship in the repo: they live in the S3 bucket behind CloudFront
@@ -266,6 +267,12 @@ cmd_open() {
     esac
 }
 
+cmd_newsletter() {
+    in_root
+    need aws "brew install awscli"
+    node "$ROOT/bin/newsletter.mjs" "$@"
+}
+
 cmd_help() {
     cat <<EOF
 ${BOLD}site${RESET}: run and deploy hypnotize.works
@@ -285,6 +292,12 @@ ${BOLD}deploy${RESET}
   ${CYAN}watch${RESET}               follow the latest deploy
   ${CYAN}status${RESET}              recent deploys, unpushed commits, is the site up
   ${CYAN}open${RESET} [actions]      open $SITE_URL (or the Actions page)
+
+${BOLD}newsletter${RESET}
+  ${CYAN}newsletter count${RESET}    subscribers by status
+  ${CYAN}newsletter send${RESET} <issue.md> [--test addr]
+                      send an issue (newsletters/*.md) to everyone confirmed,
+                      or only to the --test addresses
 
 ${DIM}blog posts: push to cruxxxxxx/blog and the site rebuilds itself.
 blog vault: \$BLOG_VAULT (default ~/obs/obs)${RESET}
@@ -306,6 +319,7 @@ main() {
         status) cmd_status "$@" ;;
         media) cmd_media "$@" ;;
         open) cmd_open "$@" ;;
+        newsletter) cmd_newsletter "$@" ;;
         help|-h|--help) cmd_help ;;
         *) echo "${RED}unknown command: $command${RESET}" >&2; echo; cmd_help; exit 1 ;;
     esac

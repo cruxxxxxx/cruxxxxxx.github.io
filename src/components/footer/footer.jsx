@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import { navigate } from 'astro:transitions/client';
 import { $activeGroups, ALL_GROUPS, isSameGroups, requestGroups } from '../../stores/site.js';
+import { NewsletterPanel, hasNewsletter } from './NewsletterSignup.jsx';
 
 const isHomePage = () => window.location.pathname === '/';
 
@@ -39,6 +40,8 @@ export function Footer({ initialPath }) {
   const hasCycled = useRef(false);
   // open on arrival at the homepage (it's the project menu); tucked away elsewhere
   const [footerOpen, setFooterOpen] = useState(initialPath === '/');
+  // the email signup row above the links, opened by "subscribe"
+  const [newsletterOpen, setNewsletterOpen] = useState(false);
   const prevFooterOpen = useRef(false);
   const footerRef = useRef();
 
@@ -91,7 +94,10 @@ export function Footer({ initialPath }) {
 
   // the footer persists across page changes; tuck it away after each one
   useEffect(() => {
-    const closeAfterNavigation = () => setFooterOpen(false);
+    const closeAfterNavigation = () => {
+      setFooterOpen(false);
+      setNewsletterOpen(false);
+    };
     document.addEventListener('astro:after-swap', closeAfterNavigation);
     return () => {
       document.removeEventListener('astro:after-swap', closeAfterNavigation);
@@ -100,16 +106,24 @@ export function Footer({ initialPath }) {
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (footerRef.current && !footerRef.current.contains(event.target) && footerOpen) {
+      if (footerRef.current && !footerRef.current.contains(event.target)) {
         setFooterOpen(false);
+        setNewsletterOpen(false);
+      }
+    };
+    const closeNewsletterOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setNewsletterOpen(false);
       }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', closeNewsletterOnEscape);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', closeNewsletterOnEscape);
     };
-  }, [footerOpen]);
+  }, []);
 
   useEffect(() => {
     if (footerOpen === prevFooterOpen.current) {
@@ -203,8 +217,22 @@ export function Footer({ initialPath }) {
           <span>
             <a className="urls" href="/about/">about</a>
             {' · '}
+            {hasNewsletter && (
+              <>
+                <button
+                  type="button"
+                  className="urls footer-text-button"
+                  aria-expanded={newsletterOpen}
+                  onClick={() => setNewsletterOpen(isOpen => !isOpen)}>
+                  subscribe
+                </button>
+                {' · '}
+              </>
+            )}
             <a className="urls" href="mailto:contact@hypnotize.works">contact</a>
           </span>
+
+          {hasNewsletter && <NewsletterPanel isOpen={newsletterOpen} />}
         </div>
     </div>
   );
