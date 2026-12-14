@@ -13,7 +13,7 @@
 #   site status           recent deploys + whether hypnotize.works answers
 #   site media [--videos] phone copies of project media
 #   site open [actions]   open the live site (or the Actions page)
-#   site newsletter ...   count subscribers, send an issue (bin/newsletter.mjs)
+#   site newsletter ...   count or list subscribers, send an issue (bin/newsletter.mjs)
 #
 # The site URL lives in astro.config.mjs (`site:`); nothing needs exporting.
 # Videos never ship in the repo: they live in the S3 bucket behind CloudFront
@@ -295,6 +295,7 @@ ${BOLD}deploy${RESET}
 
 ${BOLD}newsletter${RESET}
   ${CYAN}newsletter count${RESET}    subscribers by status
+  ${CYAN}newsletter list${RESET} [status]  every address with its status (e.g. list confirmed)
   ${CYAN}newsletter send${RESET} <issue.md> [--test addr]
                       send an issue (newsletters/*.md) to everyone confirmed,
                       or only to the --test addresses

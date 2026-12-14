@@ -3,6 +3,7 @@
  * Sends a newsletter issue to everyone who confirmed their signup.
  *
  *   node bin/newsletter.mjs count                         subscribers by status
+ *   node bin/newsletter.mjs list [status]                 every address (or one status), oldest first
  *   node bin/newsletter.mjs send newsletters/x.md --test you@hypnotize.works
  *                                                         only to these addresses
  *   node bin/newsletter.mjs send newsletters/x.md         everyone confirmed (asks first)
@@ -26,6 +27,7 @@ import { createInterface } from 'node:readline/promises';
 import { markdownToHtml } from 'satteri';
 
 const WORKER = process.env.NEWSLETTER_WORKER ?? 'hypnotize-newsletter-worker';
+const TABLE = process.env.NEWSLETTER_TABLE ?? 'hypnotize-newsletter-subscribers';
 const REGION = process.env.NEWSLETTER_REGION ?? 'us-east-2';
 const SITE_URL = 'https://hypnotize.works';
 
@@ -64,6 +66,25 @@ function invokeWorker(payload) {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+// ── the table ──
+
+// Straight from DynamoDB with your own AWS login: read-only, no Lambda involved.
+// The CLI follows pagination itself.
+function readSubscribers() {
+  const output = execFileSync('aws', [
+    'dynamodb', 'scan',
+    '--region', REGION,
+    '--table-name', TABLE,
+    '--output', 'json',
+  ], { encoding: 'utf8' });
+  return JSON.parse(output).Items.map((item) => ({
+    email: item.email.S,
+    status: item.status.S,
+    createdAt: item.createdAt?.S ?? '',
+    updatedAt: item.updatedAt?.S ?? '',
+  }));
 }
 
 // ── issues ──
@@ -121,6 +142,22 @@ function countCommand() {
   }
 }
 
+function listCommand([status]) {
+  const subscribers = readSubscribers()
+    .filter((subscriber) => !status || subscriber.status === status)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  if (subscribers.length === 0) {
+    log(status ? `nobody is ${status}` : 'no subscribers yet');
+    return;
+  }
+  const emailWidth = Math.max(...subscribers.map((subscriber) => subscriber.email.length));
+  for (const { email, status: state, createdAt, updatedAt } of subscribers) {
+    // stdout, so the list can be piped (e.g. into pbcopy)
+    console.log(`${email.padEnd(emailWidth)}  ${state.padEnd(12)}  joined ${createdAt.slice(0, 10)}  changed ${updatedAt.slice(0, 10)}`);
+  }
+  log(`${subscribers.length} address${subscribers.length === 1 ? '' : 'es'}`);
+}
+
 async function sendCommand(args) {
   const [path, ...flags] = args;
   if (!path) {
@@ -160,8 +197,10 @@ function reportSend({ sent, failed }) {
 const [command, ...args] = process.argv.slice(2);
 if (command === 'count') {
   countCommand();
+} else if (command === 'list') {
+  listCommand(args);
 } else if (command === 'send') {
   await sendCommand(args);
 } else {
-  fail('usage: newsletter.mjs count | send <issue.md> [--test address ...]');
+  fail('usage: newsletter.mjs count | list [status] | send <issue.md> [--test address ...]');
 }
