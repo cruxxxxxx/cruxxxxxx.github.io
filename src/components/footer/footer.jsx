@@ -28,6 +28,37 @@ function useCurrentPath(initialPath) {
   return path;
 }
 
+// iOS Safari lays the keyboard over fixed elements instead of moving them,
+// so the footer (and the email field in it) would sit under the keyboard.
+// While a field in the footer has focus, lift the footer by however much of
+// the page the keyboard hides. Only then: pinch zoom shrinks the visible
+// area too, and shouldn't move the footer.
+function useLiftAboveKeyboard(elementRef) {
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) {
+      return;
+    }
+    const liftFooter = () => {
+      const element = elementRef.current;
+      if (!element) {
+        return;
+      }
+      const isTyping = element.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
+      const hiddenBelow = window.innerHeight - (viewport.height + viewport.offsetTop);
+      element.style.bottom = isTyping && hiddenBelow > 1 ? `${hiddenBelow}px` : '';
+    };
+    viewport.addEventListener('resize', liftFooter);
+    viewport.addEventListener('scroll', liftFooter);
+    document.addEventListener('focusout', liftFooter);
+    return () => {
+      viewport.removeEventListener('resize', liftFooter);
+      viewport.removeEventListener('scroll', liftFooter);
+      document.removeEventListener('focusout', liftFooter);
+    };
+  }, [elementRef]);
+}
+
 export function Footer({ initialPath }) {
   const activeGroups = useStore($activeGroups);
   const currentPath = useCurrentPath(initialPath);
@@ -44,6 +75,7 @@ export function Footer({ initialPath }) {
   const [newsletterOpen, setNewsletterOpen] = useState(false);
   const prevFooterOpen = useRef(false);
   const footerRef = useRef();
+  useLiftAboveKeyboard(footerRef);
 
   // On the homepage, each click moves to the next step (the homepage runs
   // the wipe). From any other page, the first click just goes home, showing
