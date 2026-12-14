@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { useStore } from '@nanostores/react';
 import { navigate } from 'astro:transitions/client';
 import { $activeGroups, ALL_GROUPS, isSameGroups, requestGroups } from '../../stores/site.js';
@@ -32,9 +33,12 @@ function useCurrentPath(initialPath) {
 // so the footer (and the email field in it) would sit under the keyboard.
 // While a field in the footer has focus, lift the footer by however much of
 // the page the keyboard hides, and mark it `typing` so only the email row
-// shows: a slim bar on the keyboard, not the whole tall footer. Only then: pinch zoom shrinks the visible
-// area too, and shouldn't move the footer.
+// shows: a slim bar on the keyboard, not the whole tall footer. Only then:
+// pinch zoom shrinks the visible area too, and shouldn't move the footer.
+// Returns whether the keyboard is up, for the backdrop behind the bar.
 function useLiftAboveKeyboard(elementRef) {
+  const [keyboardIsUp, setKeyboardIsUp] = useState(false);
+
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) {
@@ -47,10 +51,11 @@ function useLiftAboveKeyboard(elementRef) {
       }
       const isTyping = element.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
       const hiddenBelow = window.innerHeight - (viewport.height + viewport.offsetTop);
-      const keyboardIsUp = isTyping && hiddenBelow > 1;
-      element.style.bottom = keyboardIsUp ? `${hiddenBelow}px` : '';
+      const isUp = isTyping && hiddenBelow > 1;
+      element.style.bottom = isUp ? `${hiddenBelow}px` : '';
       // footer.css shrinks it to just the email row meanwhile
-      element.classList.toggle('typing', keyboardIsUp);
+      element.classList.toggle('typing', isUp);
+      setKeyboardIsUp(isUp);
     };
     viewport.addEventListener('resize', liftFooter);
     viewport.addEventListener('scroll', liftFooter);
@@ -61,6 +66,8 @@ function useLiftAboveKeyboard(elementRef) {
       document.removeEventListener('focusout', liftFooter);
     };
   }, [elementRef]);
+
+  return keyboardIsUp;
 }
 
 export function Footer({ initialPath }) {
@@ -79,7 +86,8 @@ export function Footer({ initialPath }) {
   const [newsletterOpen, setNewsletterOpen] = useState(false);
   const prevFooterOpen = useRef(false);
   const footerRef = useRef();
-  useLiftAboveKeyboard(footerRef);
+  const keyboardIsUp = useLiftAboveKeyboard(footerRef);
+  const newsletterEmailRef = useRef();
 
   // On the homepage, each click moves to the next step (the homepage runs
   // the wipe). From any other page, the first click just goes home, showing
@@ -100,6 +108,32 @@ export function Footer({ initialPath }) {
     if (window.location.pathname !== '/blog/') {
       navigate('/blog/');
     }
+  };
+
+  // Focus the field inside the tap itself: iOS only raises the keyboard for a
+  // focus made during the tap. Focused later (an effect, run late while the
+  // page is still loading) it takes the focus without a keyboard, and every
+  // focus after that is a no-op, so subscribe seemed dead.
+  const toggleNewsletter = () => {
+    if (newsletterOpen) {
+      setNewsletterOpen(false);
+      return;
+    }
+    // render the row open (no longer inert) now, so it can take the focus
+    flushSync(() => setNewsletterOpen(true));
+    newsletterEmailRef.current?.focus({ preventScroll: true });
+  };
+
+  // a closed row gives its focus back, so the next open raises the keyboard
+  useEffect(() => {
+    if (!newsletterOpen && document.activeElement === newsletterEmailRef.current) {
+      newsletterEmailRef.current.blur();
+    }
+  }, [newsletterOpen]);
+
+  // tapping the dimmed page puts the keyboard away
+  const stopTyping = () => {
+    newsletterEmailRef.current?.blur();
   };
 
   const toggleFooter = () => {
@@ -186,6 +220,9 @@ export function Footer({ initialPath }) {
   }, [footerOpen]);
 
   return (
+    <>
+    {/* dims and blurs the page while the email bar sits on the keyboard */}
+    <div className={`typing-backdrop${keyboardIsUp ? ' shown' : ''}`} onPointerDown={stopTyping} aria-hidden="true"></div>
     <div ref={footerRef} className="outside-footer">
       <div className="footer-arrow-container">
         {/* a plain button, not react-native's Pressable: the footer renders
@@ -259,7 +296,7 @@ export function Footer({ initialPath }) {
                   type="button"
                   className="urls footer-text-button"
                   aria-expanded={newsletterOpen}
-                  onClick={() => setNewsletterOpen(isOpen => !isOpen)}>
+                  onClick={toggleNewsletter}>
                   subscribe
                 </button>
                 {' · '}
@@ -268,8 +305,9 @@ export function Footer({ initialPath }) {
             <a className="urls" href="mailto:contact@hypnotize.works">contact</a>
           </span>
 
-          {hasNewsletter && <NewsletterPanel isOpen={newsletterOpen} />}
+          {hasNewsletter && <NewsletterPanel isOpen={newsletterOpen} emailRef={newsletterEmailRef} />}
         </div>
     </div>
+    </>
   );
 }

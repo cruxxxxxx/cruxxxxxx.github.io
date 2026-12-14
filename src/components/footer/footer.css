@@ -329,6 +329,7 @@
 /* typing an email on a phone (see useLiftAboveKeyboard): just the email row,
    as a slim bar sitting on the keyboard */
 .outside-footer.typing {
+  z-index: 10003; /* above its backdrop */
   padding-top: 0;
   border-top: 1px solid #CCC;
 }
@@ -346,6 +347,31 @@
 
 .outside-footer.typing .newsletter-signup {
   padding-top: 0;
+}
+
+/* behind the email bar while typing on a phone: the page dims and blurs;
+   a tap on it puts the keyboard away */
+.typing-backdrop {
+  position: fixed;
+  inset: 0;
+  /* over everything on the page (cards' badges reach 10001), under the
+     footer while it's typing */
+  z-index: 10002;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.typing-backdrop.shown {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-backdrop { transition: none; }
 }
 
 /* ── desktop (mouse or trackpad, any window size): one slim row, always

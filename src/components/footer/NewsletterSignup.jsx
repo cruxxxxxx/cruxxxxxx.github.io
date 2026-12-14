@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import newsletter from '../../data/newsletter.json';
 
 // Email signup in the footer: posts to the newsletter API (infra/newsletter),
@@ -24,16 +24,9 @@ async function requestSignup(email, website) {
 }
 
 // The row that slides open above the footer's links when "subscribe" is
-// clicked; closed, it takes no space and can't be tabbed into.
-export function NewsletterPanel({ isOpen }) {
-  const emailRef = useRef();
-
-  useEffect(() => {
-    if (isOpen) {
-      emailRef.current?.focus({ preventScroll: true });
-    }
-  }, [isOpen]);
-
+// clicked; closed, it takes no space and can't be tabbed into. The footer
+// focuses its field (emailRef) as it opens it.
+export function NewsletterPanel({ isOpen, emailRef }) {
   return (
     <div className={`newsletter-panel${isOpen ? ' open' : ''}`} inert={isOpen ? undefined : ''}>
       <div className="newsletter-panel-clip">
