@@ -8,9 +8,11 @@ interface Props {
   action: 'confirm' | 'unsubscribe';
   working: string;
   done: string;
+  // where to go a moment after it worked; stays on the page when unset
+  returnTo?: string;
 }
 
-const { action, working, done } = Astro.props;
+const { action, working, done, returnTo } = Astro.props;
 ---
 
 <p
@@ -18,11 +20,16 @@ const { action, working, done } = Astro.props;
   data-endpoint={newsletter.endpoint}
   data-action={action}
   data-done={done}
+  data-return-to={returnTo}
   role="status"
   aria-live="polite"
 >{working}</p>
 
 <script>
+  import { navigate } from 'astro:transitions/client';
+
+  // long enough to read the message
+  const RETURN_DELAY_MS = 2500;
   const INVALID_LINK = 'this link doesn’t work. it may have been cut off: try copying the whole link from the email.';
   const FAILED = 'something went wrong, try the link again in a bit.';
 
@@ -43,9 +50,22 @@ const { action, working, done } = Astro.props;
         body: JSON.stringify({ e: params.get('e'), t: params.get('t') }),
       });
       status.textContent = response.ok ? status.dataset.done! : INVALID_LINK;
+      if (response.ok && status.dataset.returnTo) {
+        returnAfterAMoment(status.dataset.returnTo);
+      }
     } catch {
       status.textContent = FAILED;
     }
+  }
+
+  // only if the visitor is still here: they may have clicked away already
+  function returnAfterAMoment(path: string) {
+    const page = window.location.pathname;
+    setTimeout(() => {
+      if (window.location.pathname === page) {
+        navigate(path);
+      }
+    }, RETURN_DELAY_MS);
   }
 
   document.addEventListener('astro:page-load', runLinkAction);

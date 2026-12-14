@@ -1,6 +1,6 @@
 ---
 import { render } from 'astro:content';
-import { formatMonthYear, formatDayMonthYear, isNote, type Post } from '../lib/posts';
+import { formatMonthYear, formatDayMonthYear, isNote, thumbnailFor, type Post } from '../lib/posts';
 import { href } from '../lib/url';
 
 interface Props {
@@ -14,12 +14,13 @@ const entries = await Promise.all(
   posts.map(async (post) => ({
     post,
     Content: isNote(post) ? (await render(post)).Content : null,
+    thumbnail: thumbnailFor(post),
   })),
 );
 ---
 
 <ul class="post-list">
-  {entries.map(({ post, Content }) => (
+  {entries.map(({ post, Content, thumbnail }) => (
     Content ? (
       <li class="note-entry">
         <a class="date" href={href(`/${post.id}`)}>
@@ -32,12 +33,18 @@ const entries = await Promise.all(
       </li>
     ) : (
       <li>
-        <a href={href(`/${post.id}`)}>
-          <time class="date" datetime={post.data.pubDate.toISOString()}>
-            {formatMonthYear(post.data.pubDate)}
-          </time>
-          <span class="post-list-title">{post.data.title}</span>
-          {post.data.draft && <span class="draft-mark">draft</span>}
+        <a class="post-entry" href={href(`/${post.id}`)}>
+          {/* a post without photos keeps the column, so titles line up */}
+          <span class="post-thumb">
+            {thumbnail && <img src={thumbnail} alt="" loading="lazy" decoding="async" />}
+          </span>
+          <span class="post-entry-text">
+            <time class="date" datetime={post.data.pubDate.toISOString()}>
+              {formatMonthYear(post.data.pubDate)}
+            </time>
+            <span class="post-list-title">{post.data.title}</span>
+            {post.data.draft && <span class="draft-mark">draft</span>}
+          </span>
         </a>
       </li>
     )

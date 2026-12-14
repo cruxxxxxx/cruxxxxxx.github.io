@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { previewImageFor } from './media.mjs';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -50,4 +51,13 @@ export function excerpt(post: Post, maxLength = 60): string {
 /** What to call a post in a page title, the pager or the feed. */
 export function postLabel(post: Post): string {
   return post.data.title ?? (excerpt(post) || formatDayMonthYear(post.data.pubDate));
+}
+
+// Any image or video URL, however the body holds it: ![](…), <img src="…">, or bare.
+const BODY_MEDIA_URL = /https?:\/\/[^\s"')<>]+?\.(?:jpe?g|png|webp|gif|avif|mp4|webm|mov|m4v)(?=[\s"')<>|?#]|$)/i;
+
+/** The list's thumbnail: the cover, else the first photo (or video's poster) in the body. */
+export function thumbnailFor(post: Post): string | undefined {
+  const firstInBody = (post.body ?? '').match(BODY_MEDIA_URL)?.[0];
+  return previewImageFor(post.data.cover ?? firstInBody);
 }
