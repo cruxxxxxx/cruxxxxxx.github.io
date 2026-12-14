@@ -4,6 +4,15 @@
 terraform {
   required_version = ">= 1.5"
 
+  # Private, versioned bucket made by hand (aws s3api, see README.md), not
+  # here: state can't live in a bucket this config would create.
+  backend "s3" {
+    bucket  = "hypnotize-terraform-state"
+    key     = "newsletter.tfstate"
+    region  = "us-east-2"
+    encrypt = true
+  }
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"

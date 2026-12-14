@@ -33,7 +33,8 @@ stores no tokens.
 
 ```sh
 cd infra/newsletter
-export CLOUDFLARE_API_TOKEN=…   # token with Zone → DNS → Edit on hypnotize.works
+export CLOUDFLARE_API_TOKEN="$(security find-generic-password -s cloudflare-dns-hypnotize -w)"
+# (a Cloudflare token with Zone → DNS → Edit on hypnotize.works, kept in the Keychain)
 echo 'cloudflare_zone_id = "…"' > terraform.tfvars
 terraform init
 terraform apply
@@ -42,9 +43,21 @@ terraform apply
 Apply also writes the API address into `src/data/newsletter.json`. Commit
 that file: the signup form only shows once it holds an address.
 
-**State is local** (`terraform.tfstate`, gitignored). It holds the
-link-signing secret, so back it up. If you lose it, the resources are still
-there, but Terraform no longer knows about them.
+**State lives in S3**: `s3://hypnotize-terraform-state/newsletter.tfstate`
+(private, versioned, encrypted). It holds the link-signing secret. The
+bucket was made by hand, once, since Terraform can't keep its state in a
+bucket it creates itself:
+
+```sh
+aws s3api create-bucket --bucket hypnotize-terraform-state --region us-east-2 \
+  --create-bucket-configuration LocationConstraint=us-east-2 --object-ownership BucketOwnerEnforced
+aws s3api put-public-access-block --bucket hypnotize-terraform-state --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-versioning --bucket hypnotize-terraform-state --versioning-configuration Status=Enabled
+```
+
+An older state is one `aws s3api list-object-versions` away if an apply
+goes wrong.
 
 ## SES sandbox
 

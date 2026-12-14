@@ -23,6 +23,12 @@ resource "aws_sesv2_configuration_set" "newsletter" {
   sending_options {
     sending_enabled = true
   }
+
+  # AWS reports an unset delivery window as 0, which the provider then
+  # wants to remove on every plan
+  lifecycle {
+    ignore_changes = [delivery_options]
+  }
 }
 
 # ── bounces and complaints ───────────────────────────────
