@@ -31,7 +31,8 @@ function useCurrentPath(initialPath) {
 // iOS Safari lays the keyboard over fixed elements instead of moving them,
 // so the footer (and the email field in it) would sit under the keyboard.
 // While a field in the footer has focus, lift the footer by however much of
-// the page the keyboard hides. Only then: pinch zoom shrinks the visible
+// the page the keyboard hides, and mark it `typing` so only the email row
+// shows: a slim bar on the keyboard, not the whole tall footer. Only then: pinch zoom shrinks the visible
 // area too, and shouldn't move the footer.
 function useLiftAboveKeyboard(elementRef) {
   useEffect(() => {
@@ -46,7 +47,10 @@ function useLiftAboveKeyboard(elementRef) {
       }
       const isTyping = element.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
       const hiddenBelow = window.innerHeight - (viewport.height + viewport.offsetTop);
-      element.style.bottom = isTyping && hiddenBelow > 1 ? `${hiddenBelow}px` : '';
+      const keyboardIsUp = isTyping && hiddenBelow > 1;
+      element.style.bottom = keyboardIsUp ? `${hiddenBelow}px` : '';
+      // footer.css shrinks it to just the email row meanwhile
+      element.classList.toggle('typing', keyboardIsUp);
     };
     viewport.addEventListener('resize', liftFooter);
     viewport.addEventListener('scroll', liftFooter);

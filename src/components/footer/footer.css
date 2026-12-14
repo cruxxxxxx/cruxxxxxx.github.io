@@ -326,6 +326,28 @@
   .newsletter-panel { transition: none; }
 }
 
+/* typing an email on a phone (see useLiftAboveKeyboard): just the email row,
+   as a slim bar sitting on the keyboard */
+.outside-footer.typing {
+  padding-top: 0;
+  border-top: 1px solid #CCC;
+}
+
+.outside-footer.typing .footer-arrow-container,
+.outside-footer.typing .footer-line,
+.outside-footer.typing .buttons-container,
+.outside-footer.typing .inside-footer > span {
+  display: none;
+}
+
+.outside-footer.typing .inside-footer {
+  padding: 0.6em 0;
+}
+
+.outside-footer.typing .newsletter-signup {
+  padding-top: 0;
+}
+
 /* ── desktop (mouse or trackpad, any window size): one slim row, always
    showing, no collapse. Touch screens keep the tall footer above. ── */
 @media (hover: hover) and (pointer: fine) {
