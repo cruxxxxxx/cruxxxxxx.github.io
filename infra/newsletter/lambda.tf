@@ -32,7 +32,10 @@ resource "aws_lambda_function" "api" {
   memory_size      = 256
 
   environment {
-    variables = local.lambda_environment
+    variables = merge(local.lambda_environment, {
+      # checks the Turnstile token every signup carries (protection.tf)
+      TURNSTILE_SECRET = cloudflare_turnstile_widget.newsletter.secret
+    })
   }
 }
 

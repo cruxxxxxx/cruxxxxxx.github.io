@@ -1,6 +1,8 @@
 // Public API behind the Lambda function URL, called by the site's pages:
 //
-//   POST /subscribe    { email, website }  website is a honeypot, left empty by people
+//   POST /subscribe    { email, website, turnstile }
+//                                          website is a honeypot, left empty by people;
+//                                          turnstile is the form's Turnstile token
 //   POST /confirm      { e, t }            from /newsletter/confirm on the site
 //   POST /unsubscribe  { e, t }            from /newsletter/unsubscribe on the site,
 //                      or ?e=&t=           one-click from a mail client (RFC 8058)
@@ -16,6 +18,7 @@ import {
 const CONFIRM_RESEND_WINDOW_MS = 10 * 60 * 1000;
 // addresses that must never be mailed again, whatever the form says
 const BLOCKED_STATUSES = new Set(['bounced', 'complained']);
+const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 const ROUTES = {
   'POST /subscribe': subscribe,
@@ -33,20 +36,23 @@ export async function handler(event) {
     return respond(404, { error: 'not found' });
   }
   try {
-    return await route(readBody(event), event.queryStringParameters ?? {});
+    return await route(readBody(event), event.queryStringParameters ?? {}, http);
   } catch (error) {
     console.error(error);
     return respond(500, { error: 'something went wrong' });
   }
 }
 
-async function subscribe(body) {
+async function subscribe(body, query, http) {
   if (body.website) {
     return respond(200, { ok: true });
   }
   const email = normalizeEmail(body.email);
   if (!email) {
     return respond(400, { error: 'that doesn’t look like an email address' });
+  }
+  if (!(await isHuman(body.turnstile, http.sourceIp))) {
+    return respond(403, { error: 'couldn’t check you’re not a bot, try again' });
   }
   const existing = await getSubscriber(email);
   if (!shouldSendConfirmation(existing)) {
@@ -63,6 +69,24 @@ async function subscribe(body) {
     confirmSentAt: now,
   });
   return respond(200, { ok: true });
+}
+
+// Asks Cloudflare whether the form's Turnstile token is real, unused and
+// fresh (tokens last 5 minutes, one use each). No token, no email.
+async function isHuman(token, ip) {
+  if (typeof token !== 'string' || !token) {
+    return false;
+  }
+  const response = await fetch(TURNSTILE_VERIFY_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ secret: process.env.TURNSTILE_SECRET, response: token, remoteip: ip }),
+  });
+  const result = await response.json();
+  if (!result.success) {
+    console.warn('turnstile rejected', result['error-codes']);
+  }
+  return result.success === true;
 }
 
 function shouldSendConfirmation(existing) {

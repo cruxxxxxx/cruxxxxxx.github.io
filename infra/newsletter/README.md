@@ -10,6 +10,8 @@ Self-hosted email list for hypnotize.works, all in Terraform:
 | SES identity `hypnotize.works` | sends from newsletter@hypnotize.works with DKIM |
 | SNS `hypnotize-newsletter-feedback` | SES bounces and complaints → worker |
 | Cloudflare DNS | 3 DKIM CNAMEs, and MX + SPF on `bounce.hypnotize.works` |
+| Cloudflare Turnstile | bot check on the signup form; the API checks every token |
+| AWS budget | emails `alert_email` when the account's monthly spend passes $10 |
 
 The root MX and SPF records stay iCloud's, so replies still land in iCloud.
 
@@ -34,8 +36,12 @@ stores no tokens.
 ```sh
 cd infra/newsletter
 export CLOUDFLARE_API_TOKEN="$(security find-generic-password -s cloudflare-dns-hypnotize -w)"
-# (a Cloudflare token with Zone → DNS → Edit on hypnotize.works, kept in the Keychain)
-echo 'cloudflare_zone_id = "…"' > terraform.tfvars
+# (a Cloudflare token with Zone → DNS → Edit on hypnotize.works and
+#  Account → Turnstile → Edit, kept in the Keychain)
+cat > terraform.tfvars <<'VARS'
+cloudflare_zone_id    = "…"
+cloudflare_account_id = "…"
+VARS
 terraform init
 terraform apply
 ```

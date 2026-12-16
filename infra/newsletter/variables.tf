@@ -44,3 +44,20 @@ variable "cloudflare_zone_id" {
   description = "Cloudflare zone ID of the domain (dashboard → the domain → Overview, right column)"
   type        = string
 }
+
+variable "cloudflare_account_id" {
+  description = "Cloudflare account ID, for the Turnstile widget (dashboard → the domain → Overview, right column, under the zone ID)"
+  type        = string
+}
+
+variable "alert_email" {
+  description = "Who hears from the AWS budget when spending runs over"
+  type        = string
+  default     = "mike@hypnotize.works"
+}
+
+variable "monthly_budget_usd" {
+  description = "Monthly AWS spend (whole account) that sets off an alert email"
+  type        = string
+  default     = "10"
+}

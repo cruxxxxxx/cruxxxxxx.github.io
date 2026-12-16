@@ -85,10 +85,12 @@ resource "aws_dynamodb_table" "subscribers" {
   }
 }
 
-# The site reads the API address from here at build time.
+# The site reads the API address and the Turnstile site key (public) from
+# here at build time.
 resource "local_file" "site_config" {
   filename = "${path.module}/../../src/data/newsletter.json"
   content = "${jsonencode({
-    endpoint = trimsuffix(aws_lambda_function_url.api.function_url, "/")
+    endpoint         = trimsuffix(aws_lambda_function_url.api.function_url, "/")
+    turnstileSiteKey = cloudflare_turnstile_widget.newsletter.id
   })}\n"
 }

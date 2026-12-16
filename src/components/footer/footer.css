@@ -521,3 +521,10 @@
 .label-stack > .label-spacer {
   visibility: hidden;
 }
+
+/* Turnstile's checkbox, on the rare visit Cloudflare wants one (otherwise
+   its frame takes no room) */
+.newsletter-turnstile {
+  display: flex;
+  justify-content: center;
+}
