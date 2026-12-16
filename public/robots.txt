@@ -1,3 +1,63 @@
-# https://www.robotstxt.org/robotstxt.html
+# hypnotize.works
+#
+# Search engines are welcome. Crawlers that collect pages to train AI
+# models, answer engines that serve the site's work without sending anyone
+# to it, and SEO data scrapers are not.
+#
+# robots.txt is a request, not a lock: polite crawlers follow it, and the
+# rest are Cloudflare's job (Security → Bots, and infra/cloudflare).
+
+# AI training and AI answers
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: OAI-SearchBot
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: anthropic-ai
+User-agent: Claude-Web
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: meta-externalagent
+User-agent: Meta-ExternalFetcher
+User-agent: FacebookBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Amazonbot
+User-agent: cohere-ai
+User-agent: cohere-training-data-crawler
+User-agent: Diffbot
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+User-agent: YouBot
+User-agent: AI2Bot
+User-agent: Ai2Bot-Dolma
+User-agent: ImagesiftBot
+User-agent: Timpibot
+User-agent: omgili
+User-agent: omgilibot
+User-agent: PanguBot
+User-agent: Kangaroo Bot
+User-agent: img2dataset
+Disallow: /
+
+# SEO data scrapers
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: BLEXBot
+User-agent: DataForSeoBot
+User-agent: MegaIndex
+User-agent: serpstatbot
+User-agent: Barkrowler
+Disallow: /
+
+# Everyone else, search engines included: the whole site except the
+# newsletter's confirm and unsubscribe pages (personal links, nothing to index)
 User-agent: *
-Disallow:
+Disallow: /newsletter/
+
+Sitemap: https://hypnotize.works/sitemap-index.xml
