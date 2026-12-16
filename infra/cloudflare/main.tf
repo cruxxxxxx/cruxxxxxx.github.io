@@ -51,9 +51,9 @@ resource "cloudflare_ruleset" "firewall" {
       "(http.request.uri.path contains \"/.\" and not starts_with(http.request.uri.path, \"/.well-known/\"))",
       # WordPress, which this site has never been
       "http.request.uri.path contains \"/wp-\"",
-      # server code, backups, databases, logs, config and keys: nothing the
-      # site serves (html, js, css, images, video, audio, fonts, xml, txt,
-      # json, md)
+      # source and server code, backups, databases, logs, config and keys:
+      # nothing the site serves (html, js, css, images, video, audio, fonts,
+      # xml, txt, json, md)
       "http.request.uri.path.extension in {${join(" ", formatlist("\"%s\"", local.blocked_extensions))}}",
     ])
   }
@@ -62,9 +62,11 @@ resource "cloudflare_ruleset" "firewall" {
 locals {
   blocked_extensions = [
     "php", "asp", "aspx", "axd", "jsp", "cgi",
-    "sql", "sqlite", "db", "bak", "old", "orig", "swp",
+    "py", "rb", "sh", "ts",
+    "sql", "sqlite", "db", "bak", "backup", "old", "orig", "swp",
     "zip", "gz", "tar", "rar", "7z",
-    "env", "ini", "yml", "yaml", "tfstate", "log",
+    "env", "ini", "conf", "config", "properties", "toml", "yml", "yaml",
+    "tfstate", "tfvars", "log",
     "pem", "key", "netrc",
   ]
 }
