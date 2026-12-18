@@ -29,6 +29,9 @@ const posts = defineCollection({
       .regex(SIZE_PATTERN, 'expected a width like 400, 400x300 or 60%')
       // nullish, not optional: an empty `coverWidth:` in the template is null.
       .nullish(),
+    // Which photo stands for the post in the list and link previews, without
+    // showing it on top like a cover: a body image's file name or URL.
+    thumbnail: z.string().nullish(),
   }),
 });
 

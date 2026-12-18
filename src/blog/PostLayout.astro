@@ -1,8 +1,8 @@
 ---
 import BlogLayout from './BlogLayout.astro';
-import { formatMonthYear, formatDayMonthYear, isNote, postLabel, type Post } from './lib/posts';
+import { formatMonthYear, formatDayMonthYear, isNote, postLabel, previewImageForPost, type Post } from './lib/posts';
 import { href } from './lib/url';
-import { isVideoUrl, posterUrlFor, previewImageFor } from './lib/media.mjs';
+import { isVideoUrl, posterUrlFor } from './lib/media.mjs';
 import { mediaProperties } from './lib/media-size.mjs';
 
 interface Props {
@@ -21,7 +21,7 @@ const coverSize = cover ? await mediaProperties(coverIsVideo ? posterUrlFor(cove
 const note = isNote(post);
 ---
 
-<BlogLayout title={postLabel(post)} description={description} image={previewImageFor(cover)} type="article">
+<BlogLayout title={postLabel(post)} description={description} image={previewImageForPost(post)} type="article">
   <article>
     <header class="post-head">
       <time class="date" datetime={pubDate.toISOString()}>

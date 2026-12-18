@@ -54,15 +54,46 @@ export function postLabel(post: Post): string {
 }
 
 // Any image or video URL, however the body holds it: ![](…), <img src="…">, or bare.
-const BODY_MEDIA_URL = /https?:\/\/[^\s"')<>]+?\.(?:jpe?g|png|webp|gif|avif|mp4|webm|mov|m4v)(?=[\s"')<>|?#]|$)/i;
+const BODY_MEDIA_URLS = /https?:\/\/[^\s"')<>]+?\.(?:jpe?g|png|webp|gif|avif|mp4|webm|mov|m4v)(?=[\s"')<>|?#]|$)/gi;
+
+/** `glassjaw-123.webp`, `[[glassjaw-123.webp]]` or a URL, down to `glassjaw-123`. */
+function fileStem(pathOrUrl: string): string {
+  const name = pathOrUrl.replace(/^\[\[|\]\]$/g, '').replace(/[?#].*$/, '').split('/').pop() ?? '';
+  return decodeURIComponent(name).replace(/\.[^.]+$/, '');
+}
+
+// Photos keep their file name on R2; videos gain a hash (`clip-7de41989.mp4`).
+function isNamed(url: string, wanted: string): boolean {
+  const stem = fileStem(url);
+  const wantedStem = fileStem(wanted);
+  return stem === wantedStem || stem.startsWith(`${wantedStem}-`);
+}
+
+/** The body photo `thumbnail:` names, by URL or by file name. */
+function pickedThumbnail(post: Post, bodyMedia: string[]): string | undefined {
+  const { thumbnail } = post.data;
+  if (!thumbnail) {
+    return undefined;
+  }
+  if (/^https?:\/\//.test(thumbnail)) {
+    return thumbnail;
+  }
+  return bodyMedia.find((url) => isNamed(url, thumbnail));
+}
 
 /**
- * The list's thumbnail: the cover, else the first photo (or video's poster)
- * in the body. Its small square copy when that's been made, else the photo.
+ * The still a post is shown by, in the list and in link previews: the photo
+ * `thumbnail:` picks, else the cover, else the first photo (or video's
+ * poster) in the body.
  */
+export function previewImageForPost(post: Post): string | undefined {
+  const bodyMedia = (post.body ?? '').match(BODY_MEDIA_URLS) ?? [];
+  return previewImageFor(pickedThumbnail(post, bodyMedia) ?? post.data.cover ?? bodyMedia[0]);
+}
+
+/** The list's thumbnail: its small square copy when that's been made, else the photo. */
 export async function thumbnailFor(post: Post): Promise<string | undefined> {
-  const firstInBody = (post.body ?? '').match(BODY_MEDIA_URL)?.[0];
-  const photo = previewImageFor(post.data.cover ?? firstInBody);
+  const photo = previewImageForPost(post);
   if (!photo) {
     return undefined;
   }
